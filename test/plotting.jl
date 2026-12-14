@@ -40,4 +40,11 @@ end
           :seriestype => :step,
     )
     @test rec[1].args == (spectral_axis(spec)', flux_axis(spec)')
+
+    # Unitful axes and uncertainties are stripped to plain numbers
+    uspec = spectrum(wave * u"angstrom", (flux .± 0.1) * u"erg/s/cm^2/angstrom")
+    x, y = RecipesBase.apply_recipe(Dict{Symbol,Any}(), uspec)[1].args
+    @test x == wave'
+    @test y == flux'
+    @test eltype(x) <: Float64 && eltype(y) <: Float64
 end

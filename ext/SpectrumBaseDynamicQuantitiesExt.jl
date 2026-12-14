@@ -4,7 +4,7 @@ using SpectrumBase
 using SpectrumBase: AbstractSpectrum, Spectrum, spectrum, spectral_axis, flux_axis, meta, blackbody
 import SpectrumBase: _ustrip, _velocity_ratio, _spectral_axis_factor
 using DynamicQuantities: DynamicQuantities, @u_str, ustrip, dimension, uexpand,
-    UnionAbstractQuantity, Constants
+    UnionAbstractQuantity, Constants, DimensionError
 
 # DynamicQuantities does not encode a quantity's dimension in its type (all
 # `Quantity{Float64,Dimensions}` share one concrete type), so — unlike the
@@ -24,7 +24,12 @@ _is_energy(q) = _dimension(q) == _ENERGY_DIM
 
 _ustrip(x::UnionAbstractQuantity) = ustrip(x)
 
-_velocity_ratio(v::UnionAbstractQuantity) = ustrip(uexpand(v / Constants.c))
+# DQ's `ustrip` does not check for dimensionless, so a non-velocity must be caught here.
+function _velocity_ratio(v::UnionAbstractQuantity)
+    β = uexpand(v / Constants.c)
+    iszero(dimension(β)) || throw(DimensionError(v, Constants.c))
+    return ustrip(β)
+end
 
 # Resolved from the axis value rather than the element type (see note above): a
 # wavelength axis stretches, a frequency or energy axis compresses.
@@ -66,7 +71,10 @@ Remove the units from a spectrum, returning a plain-number spectrum with the axi
 values expressed in SI base units. The DynamicQuantities analog of the Unitful
 `ustrip(::AbstractSpectrum)` method.
 """
-DynamicQuantities.ustrip(spec::AbstractSpectrum) = spectrum(ustrip.(spectral_axis(spec)), ustrip.(flux_axis(spec)); meta(spec)...)
+DynamicQuantities.ustrip(spec::AbstractSpectrum) = spectrum(_ustrip_si.(spectral_axis(spec)), _ustrip_si.(flux_axis(spec)); meta(spec)...)
+
+# `uexpand` first so symbolic units (`us"..."`) also strip to SI base values.
+_ustrip_si(q) = ustrip(uexpand(q))
 
 """
     DynamicQuantities.dimension(::AbstractSpectrum)

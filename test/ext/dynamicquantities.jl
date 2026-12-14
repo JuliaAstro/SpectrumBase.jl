@@ -1,5 +1,6 @@
 import DynamicQuantities as DQ
-using SpectrumBase: SingleSpectrum, BinnedSpectrum, redshift, redshift!, doppler_shift, doppler_shift!, blackbody
+import RecipesBase
+using SpectrumBase: SingleSpectrum, BinnedSpectrum, EchelleSpectrum, redshift, redshift!, doppler_shift, doppler_shift!, blackbody
 
 # DynamicQuantities normalizes to SI base units, so `angstrom` and `keV` are
 # stored as their SI-base values; `DQ.ustrip` returns those base-unit numbers.
@@ -84,6 +85,24 @@ Wm2 = DQ.u"W/m^2"
 
         # superluminal is rejected in the relativistic case
         @test_throws DomainError doppler_shift(spec, DQ.Constants.c; relativistic = true)
+
+        # symbolic units expand before the ratio
+        @test all(spectral_axis(doppler_shift(spec, 100.0 * DQ.us"km/s")) .≈ wave .* (1 + β))
+
+        # a non-velocity is rejected, not silently treated as km/s
+        @test_throws DQ.DimensionError doppler_shift(spec, 100.0 * DQ.u"km")
+        @test_throws DQ.DimensionError doppler_shift(spec, 100.0 * DQ.us"km")
+    end
+
+    @testset "arithmetic" begin
+        wave = collect(range(4000.0, 8000.0, length = 10)) .* Å
+        s = spectrum(wave, 2 .* ones(10) .* Wm2)
+        o = spectrum(wave, ones(10) .* Wm2)
+
+        # the ratio keeps flux units
+        @test all(flux_axis(s / o) .≈ 2 .* Wm2)
+        @test all(flux_axis(s * 2) .≈ 4 .* Wm2)
+        @test all(flux_axis(s - o) .≈ Wm2)
     end
 
     @testset "ustrip and dimension" begin
@@ -97,6 +116,31 @@ Wm2 = DQ.u"W/m^2"
         w_dim, f_dim = DQ.dimension(spec)
         @test w_dim == DQ.dimension(DQ.u"m")
         @test f_dim == DQ.dimension(Wm2)
+
+        # symbolic units strip to the same SI base values
+        sym = spectrum(collect(range(4000.0, 8000.0, length = 10)) .* DQ.us"angstrom", ones(10) .* DQ.us"W/m^2")
+        sym_stripped = DQ.ustrip(sym)
+        @test spectral_axis(sym_stripped) ≈ spectral_axis(stripped)
+        @test flux_axis(sym_stripped) ≈ flux_axis(stripped)
+        @test DQ.dimension(sym) == DQ.dimension(spec)
+    end
+
+    @testset "plotting" begin
+        wave = collect(range(4000.0, 8000.0, length = 10)) .* Å
+        flux = (ones(10) .± 0.1) .* Wm2
+        spec = spectrum(wave, flux)
+        x, y = RecipesBase.apply_recipe(Dict{Symbol, Any}(), spec)[1].args
+        @test x ≈ DQ.ustrip.(wave)
+        @test y ≈ ones(10)
+        @test eltype(y) <: Float64
+
+        ewave = reshape(wave, 2, 5)
+        espec = spectrum(ewave, ones(2, 5) .* Wm2)
+        @test espec isa EchelleSpectrum
+        x, y = RecipesBase.apply_recipe(Dict{Symbol, Any}(), espec)[1].args
+        @test x ≈ DQ.ustrip.(ewave)'
+        @test y ≈ ones(5, 2)
+        @test eltype(x) <: Float64
     end
 
     @testset "blackbody" begin

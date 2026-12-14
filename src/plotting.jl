@@ -11,5 +11,5 @@ end
     xlabel --> "wave"
     ylabel --> "flux density"
     label --> ["Order $i" for i in 1:size(spec, 1)]
-    spectral_axis(spec)', flux_axis(spec)'
+    _ustrip.(spectral_axis(spec))', Measurements.value.(_ustrip.(flux_axis(spec)))'
 end

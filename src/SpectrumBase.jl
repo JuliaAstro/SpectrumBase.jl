@@ -168,8 +168,8 @@ Base.:+(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axi
 Base.:*(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) .* flux_axis(o), meta(s))
 # Dividing two spectra cancels the flux units; multiply back a unit-valued one so
 # the ratio keeps flux units. `oneunit` is units-agnostic (it is `1` for plain
-# reals), which keeps this method in the unitless core.
-Base.:/(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) ./ flux_axis(o) * oneunit(eltype(flux_axis(s))), meta(s))
+# reals); it is taken per value since DynamicQuantities types carry no dimensions.
+Base.:/(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) ./ flux_axis(o) .* oneunit.(flux_axis(s)), meta(s))
 Base.:-(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) .- flux_axis(o), meta(s))
 
 # `ustrip(spec)` and `unit(spec)` (and the DynamicQuantities `dimension(spec)`
