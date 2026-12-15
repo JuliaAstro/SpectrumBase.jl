@@ -10,23 +10,24 @@ projects = ["test", "docs"]
 DustExtinction = "fb44c06c-c62f-5397-83f5-69249e0a3c8e"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Measurements = "eff96d63-e80a-5855-80a2-b1b0885c5ab7"
-RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
 UnitfulEquivalences = "da9c4bc3-91c8-4f02-8a40-6b990d2a7e0c"
 
 [weakdeps]
 DynamicQuantities = "06fc5a27-2a28-4c7c-a15d-362465fb6821"
+Makie = "ee78f7c6-11fb-53f2-987a-cfe4a2b5a57a"
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
 
 [extensions]
 SpectrumBaseDynamicQuantitiesExt = "DynamicQuantities"
+SpectrumBaseMakieExt = "Makie"
 SpectrumBaseUnitfulExt = "Unitful"
 
 [compat]
-DustExtinction = ">=0.11.7"
+DustExtinction = "0.12"
 DynamicQuantities = "1"
 LinearAlgebra = "1.5"
-Measurements = "2"
-RecipesBase = "1"
+Makie = "0.24"
+Measurements = "2.12"
 Unitful = "1"
 UnitfulEquivalences = "0.2.1"
 julia = "1.10"

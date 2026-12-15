@@ -23,6 +23,12 @@ const RNG = Random.seed!(8675309)
 
     wave, flux = [1 2; 2 3; 3 4; 4 5; 5 6], 1:5
     @test spectrum(wave, flux) isa BinnedSpectrum
+
+    # Unitful IFU cubes, with the spectral axis checked
+    cube = rand(RNG, 5, 4, 3) * u"W/m^2/angstrom"
+    @test spectrum(collect(1:5) * u"angstrom", cube; name = "cube").name == "cube"
+    @test spectrum(collect(1:5) * u"angstrom", cube) isa IFUSpectrum
+    @test_throws AssertionError spectrum(collect(1:5) * u"s", cube)
 end
 
 @testset "Spectrum - Single" begin
@@ -261,6 +267,19 @@ end
     @test findmax(spec) == ((1000 ± 1) * funit, CartesianIndex(7, 1))
     @test findmin(spec) == ((1 ± 0.1) * funit, CartesianIndex(134, 1))
     @test spec.name == "test echelle"
+
+    # indexing is over orders (columns)
+    @test firstindex(spec) == 1
+    @test lastindex(spec) == n_orders
+    @test spectral_axis(spec[begin]) == wave[:, 1]
+    @test spectral_axis(spec[end]) == wave[:, n_orders]
+    @test spec[end].Order == n_orders
+
+    # iteration is over orders too
+    orders = collect(spec)
+    @test length(orders) == n_orders
+    @test all(i -> spectral_axis(orders[i]) == wave[:, i], 1:n_orders)
+    @test [o.Order for o in spec] == 1:n_orders
 
     # Test stripping
     w_unit, f_unit = unit(spec)

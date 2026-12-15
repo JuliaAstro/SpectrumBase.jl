@@ -2,10 +2,10 @@
 
 ## Extinction
 
-By leveraging [DustExtinction.jl](https://github.com/juliaastro/dustextinction.jl) we can apply common reddening laws to our spectra.
+By leveraging [DustExtinction.jl](https://github.com/juliaastro/dustextinction.jl) we can apply common reddening laws to our spectra. For spectra with Unitful axes, DustExtinction.jl also needs `using UnitfulAstro`.
 
 ```@example
-using SpectrumBase, Unitful, Measurements, Random
+using SpectrumBase, Unitful, UnitfulAstro, Measurements, Random
 rng = Random.seed!(0);
 wave = (1:0.5:3)u"μm";
 sigma = randn(rng, size(wave));

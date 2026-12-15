@@ -2,7 +2,7 @@ module SpectrumBaseDynamicQuantitiesExt
 
 using SpectrumBase
 using SpectrumBase: AbstractSpectrum, Spectrum, spectrum, spectral_axis, flux_axis, meta, blackbody
-import SpectrumBase: _ustrip, _velocity_ratio, _spectral_axis_factor
+import SpectrumBase: _velocity_ratio, _spectral_axis_factor
 using DynamicQuantities: DynamicQuantities, @u_str, ustrip, dimension, uexpand,
     UnionAbstractQuantity, Constants, DimensionError
 
@@ -21,8 +21,6 @@ _is_frequency(q) = _dimension(q) == _FREQUENCY_DIM
 _is_energy(q) = _dimension(q) == _ENERGY_DIM
 
 # --- units-agnostic hooks from the core -------------------------------------
-
-_ustrip(x::UnionAbstractQuantity) = ustrip(x)
 
 # DQ's `ustrip` does not check for dimensionless, so a non-velocity must be caught here.
 function _velocity_ratio(v::UnionAbstractQuantity)
@@ -58,6 +56,11 @@ function SpectrumBase.spectrum(spectral_axis::AbstractMatrix{<:UnionAbstractQuan
 end
 
 function SpectrumBase.spectrum(spectral_axis::AbstractMatrix{<:UnionAbstractQuantity}, flux_axis::AbstractVector{<:UnionAbstractQuantity}; kwds...)
+    _assert_spectral_dimension(spectral_axis)
+    Spectrum(spectral_axis, flux_axis, Dict{Symbol, Any}(kwds))
+end
+
+function SpectrumBase.spectrum(spectral_axis::AbstractVector{<:UnionAbstractQuantity}, flux_axis::AbstractArray{<:UnionAbstractQuantity, 3}; kwds...)
     _assert_spectral_dimension(spectral_axis)
     Spectrum(spectral_axis, flux_axis, Dict{Symbol, Any}(kwds))
 end
