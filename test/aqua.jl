@@ -1,3 +1,4 @@
 using Aqua: test_all
 
-test_all(SpectrumBase)
+# UnitfulEquivalences is only loaded by the Unitful extension.
+test_all(SpectrumBase; stale_deps = (ignore = [:UnitfulEquivalences],))

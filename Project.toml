@@ -23,7 +23,7 @@ SpectrumBaseMakieExt = "Makie"
 SpectrumBaseUnitfulExt = "Unitful"
 
 [compat]
-DustExtinction = ">=0.11.7"
+DustExtinction = "0.12"
 DynamicQuantities = "1"
 LinearAlgebra = "1.5"
 Makie = "0.24"

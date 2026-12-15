@@ -19,9 +19,9 @@ function mock_spectrum(n::Int = Int(1e3); use_units::Bool = false)
 end
 
 @testset "redden" begin
-    # Custom law
-    struct CustomLaw <: DustExtinction.ExtinctionLaw
-        Rv::Float64
+    # Custom law. DustExtinction builds laws from keyword arguments (`Rv`).
+    Base.@kwdef struct CustomLaw <: DustExtinction.ExtinctionLaw
+        Rv::Float64 = 3.1
     end
     (law::CustomLaw)(wave) = sin(law.Rv * wave) / law.Rv
 
