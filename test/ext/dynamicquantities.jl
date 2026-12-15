@@ -1,6 +1,6 @@
 import DynamicQuantities as DQ
-import RecipesBase
-using SpectrumBase: SingleSpectrum, BinnedSpectrum, EchelleSpectrum, redshift, redshift!, doppler_shift, doppler_shift!, blackbody
+using Makie: Makie
+using SpectrumBase: SingleSpectrum, BinnedSpectrum, EchelleSpectrum, IFUSpectrum, redshift, redshift!, doppler_shift, doppler_shift!, blackbody
 
 # DynamicQuantities normalizes to SI base units, so `angstrom` and `keV` are
 # stored as their SI-base values; `DQ.ustrip` returns those base-unit numbers.
@@ -27,6 +27,10 @@ Wm2 = DQ.u"W/m^2"
         # a non-wavelength/frequency/energy axis is rejected
         bad = collect(range(1.0, 10.0, length = 10)) .* DQ.u"s"
         @test_throws AssertionError spectrum(bad, flux)
+
+        # IFU cubes
+        @test spectrum(wave, ones(10, 4, 3) .* Wm2) isa IFUSpectrum
+        @test_throws AssertionError spectrum(bad, ones(10, 4, 3) .* Wm2)
     end
 
     @testset "Wavelength axis stretches" begin
@@ -126,21 +130,33 @@ Wm2 = DQ.u"W/m^2"
     end
 
     @testset "plotting" begin
+        # Makie's DynamicQuantities conversion defaults to SI units
         wave = collect(range(4000.0, 8000.0, length = 10)) .* Å
-        flux = (ones(10) .± 0.1) .* Wm2
-        spec = spectrum(wave, flux)
-        x, y = RecipesBase.apply_recipe(Dict{Symbol, Any}(), spec)[1].args
-        @test x ≈ DQ.ustrip.(wave)
-        @test y ≈ ones(10)
-        @test eltype(y) <: Float64
+        fig, ax, p = Makie.plot(spectrum(wave, (ones(10) .± 0.1) .* Wm2))
+        @test only(p.plots) isa Makie.Stairs
+        @test ax.dim1_conversion[] isa Makie.DQConversion
+        @test first.(p[1][]) ≈ DQ.ustrip.(wave)
+        @test last.(p[1][]) ≈ ones(10)
 
-        ewave = reshape(wave, 2, 5)
-        espec = spectrum(ewave, ones(2, 5) .* Wm2)
+        fig, ax, p = Makie.errorbars(spectrum(wave, (ones(10) .± 0.1) .* Wm2))
+        @test last.(Tuple.(p[1][])) ≈ fill(0.1, 10)
+
+        ewave = reshape(wave, 5, 2)
+        espec = spectrum(ewave, ones(5, 2) .* Wm2)
         @test espec isa EchelleSpectrum
-        x, y = RecipesBase.apply_recipe(Dict{Symbol, Any}(), espec)[1].args
-        @test x ≈ DQ.ustrip.(ewave)'
-        @test y ≈ ones(5, 2)
-        @test eltype(x) <: Float64
+        fig, ax, p = Makie.plot(espec)
+        @test length(p.plots) == 2
+        @test first.(p.plots[2][1][]) ≈ DQ.ustrip.(ewave[:, 2])
+
+        bspec = spectrum([1.0 2.0; 2.0 3.0] .* keV, [1.0, 2.0] .* Wm2)
+        fig, ax, p = Makie.plot(bspec)
+        @test p isa Makie.Lines
+        @test first.(p[1][]) ≈ DQ.ustrip.([1.0, 2.0, 2.0, 3.0] .* keV)
+
+        cube = reshape(collect(1.0:60.0), 5, 4, 3)
+        fig, ax, p = Makie.plot(spectrum(wave[1:5], cube .* DQ.us"erg/s"))
+        @test p isa Makie.Heatmap
+        @test p[3][] ≈ dropdims(sum(cube; dims = 1); dims = 1)
     end
 
     @testset "blackbody" begin

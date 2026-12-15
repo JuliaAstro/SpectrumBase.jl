@@ -16,7 +16,6 @@ export blackbody #, line_flux, equivalent_width
 # Fitting
 #export continuum, continuum!
 
-using RecipesBase: @recipe
 using Measurements: Measurements
 
 # Physical constants, CODATA2018 / SI-2019 exact values in SI base units. These are
@@ -26,11 +25,6 @@ using Measurements: Measurements
 const PLANCK_CONSTANT = 6.62607015e-34    # h,   J s
 const SPEED_OF_LIGHT = 2.99792458e8       # c_0, m s^-1
 const BOLTZMANN_CONSTANT = 1.380649e-23   # k_B, J K^-1
-
-# Strip units from a scalar. The unitless core is the identity; the Unitful and
-# DynamicQuantities extensions specialize this on their quantity types so that
-# plotting and other numeric consumers see plain numbers.
-_ustrip(x) = x
 
 """
     AbstractSpectrum{S <: Number, F <: Number}
@@ -273,7 +267,6 @@ end
 include("utils.jl")
 include("transforms/resampler.jl")
 include("transforms/transforms.jl")
-include("plotting.jl")
 #include("fitting/fitting.jl")
 
 end # module

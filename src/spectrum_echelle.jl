@@ -66,8 +66,15 @@ function Base.getindex(spec::EchelleSpectrum, I::AbstractVector)
     return Spectrum(w, f, m)
 end
 
-Base.firstindex(spec::EchelleSpectrum) = firstindex(flux_axis(spec), 1)
-Base.lastindex(spec::EchelleSpectrum) = lastindex(flux_axis(spec), 1)
+# Orders are columns, so index along dimension 2.
+Base.firstindex(spec::EchelleSpectrum) = firstindex(flux_axis(spec), 2)
+Base.lastindex(spec::EchelleSpectrum) = lastindex(flux_axis(spec), 2)
+
+# Iterate over orders, as with indexing. `length` and `eltype` describe the flux
+# values, so iteration must not rely on them.
+Base.iterate(spec::EchelleSpectrum, i = firstindex(spec)) = i > lastindex(spec) ? nothing : (spec[i], i + 1)
+Base.IteratorSize(::Type{<:EchelleSpectrum}) = Base.SizeUnknown()
+Base.IteratorEltype(::Type{<:EchelleSpectrum}) = Base.EltypeUnknown()
 
 function Base.show(io::IO, spec::EchelleSpectrum)
     w = spectral_axis(spec)

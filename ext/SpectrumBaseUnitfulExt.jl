@@ -2,7 +2,7 @@ module SpectrumBaseUnitfulExt
 
 using SpectrumBase
 using SpectrumBase: AbstractSpectrum, Spectrum, BinnedSpectrum, spectrum, spectral_axis, flux_axis, meta, blackbody
-import SpectrumBase: _ustrip, _velocity_ratio, _spectral_axis_factor
+import SpectrumBase: _velocity_ratio, _spectral_axis_factor
 using Unitful: Unitful, @u_str, ustrip, unit, dimension, Quantity, Length, Frequency, Energy, NoUnits
 using UnitfulEquivalences: Spectral, SpectralDensity
 
@@ -17,8 +17,6 @@ const k_B = SpectrumBase.BOLTZMANN_CONSTANT * u"J/K"
 const SPECTRAL_DIMENSIONS = (u"𝐋", u"𝐓^-1", u"𝐋^2 * 𝐌 * 𝐓^-2")
 
 # --- units-agnostic hooks from the core -------------------------------------
-
-_ustrip(x::Quantity) = ustrip(x)
 
 _velocity_ratio(v::Quantity) = ustrip(NoUnits, v / c_0)
 
@@ -41,6 +39,11 @@ function SpectrumBase.spectrum(spectral_axis::AbstractMatrix{<:Quantity}, flux_a
 end
 
 function SpectrumBase.spectrum(spectral_axis::AbstractMatrix{<:Quantity}, flux_axis::AbstractVector{<:Quantity}; kwds...)
+    @assert dimension(eltype(spectral_axis)) ∈ SPECTRAL_DIMENSIONS "spectral_axis not recognized as having dimensions of wavelength, frequency, or energy."
+    Spectrum(spectral_axis, flux_axis, Dict{Symbol, Any}(kwds))
+end
+
+function SpectrumBase.spectrum(spectral_axis::AbstractVector{<:Quantity}, flux_axis::AbstractArray{<:Quantity, 3}; kwds...)
     @assert dimension(eltype(spectral_axis)) ∈ SPECTRAL_DIMENSIONS "spectral_axis not recognized as having dimensions of wavelength, frequency, or energy."
     Spectrum(spectral_axis, flux_axis, Dict{Symbol, Any}(kwds))
 end
