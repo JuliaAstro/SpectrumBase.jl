@@ -360,6 +360,21 @@ end
     @test spectral_axis(s) == spectral_axis(spec)
     @test flux_axis(s) ≈ ones(size(spec))
 
+    # Spectrum arithmetic requires matching spectral axes.
+    # Keep the same spectrum type so the spectrum-spectrum methods apply.
+    spec_other_axis = spectrum(range(1e4 + 100, 5e4 + 100, length = 1000), flux, name = "test spectrum")
+    @test typeof(spec_other_axis) == typeof(spec)
+    @test spectral_axis(spec) != spectral_axis(spec_other_axis)
+    @test_throws ArgumentError spec + spec_other_axis
+    @test_throws ArgumentError spec - spec_other_axis
+    @test_throws ArgumentError spec * spec_other_axis
+    @test_throws ArgumentError spec / spec_other_axis
+
+    binned = spectrum([1.0 2.0; 2.0 3.0; 3.0 4.0], [10.0, 20.0, 30.0])
+    binned_same = spectrum([1.0 2.0; 2.0 3.0; 3.0 4.0], [1.0, 1.0, 1.0])
+    binned_other = spectrum([1.5 2.5; 2.5 3.5; 3.5 4.5], [10.0, 20.0, 30.0])
+    @test flux_axis(binned + binned_same) == [11.0, 21.0, 31.0]
+    @test_throws ArgumentError binned + binned_other
 
     spec = spectrum(spectral_axis(spec) * u"cm", flux_axis(spec) * u"W/m^2/cm", name = "test unitfulspectrum")
 
@@ -387,6 +402,9 @@ end
         @test spectral_axis(s) == spectral_axis(spec)
         @test flux_axis(s) ≈ flux_axis(spec) ./ 10
     end
+
+    spec_unitful_other = spectrum(spectral_axis(spec) .+ 1u"cm", flux_axis(spec))
+    @test_throws ArgumentError spec + spec_unitful_other
 end
 
 @testset "Unitful Spectrum - Binned" begin
