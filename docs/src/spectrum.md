@@ -50,12 +50,20 @@ SpectrumBase.meta(::AbstractSpectrum)
 
 ### Arithmetic
 
+Scalar and vector arithmetic keep the spectral axis and operate on the flux axis.
+Arithmetic between two spectra requires identical spectral axes; otherwise an
+`ArgumentError` is thrown. Resample onto a common grid first if the axes differ.
+
 | Function                                            |
 |:----------------------------------------------------|
 | `+(::AbstractSpectrum, A)`                          |
 | `-(::AbstractSpectrum, A)`                          |
 | `*(::AbstractSpectrum, A)`                          |
 | `/(::AbstractSpectrum, A)`                          |
+| `+(::AbstractSpectrum, ::AbstractSpectrum)`          |
+| `-(::AbstractSpectrum, ::AbstractSpectrum)`          |
+| `*(::AbstractSpectrum, ::AbstractSpectrum)`          |
+| `/(::AbstractSpectrum, ::AbstractSpectrum)`          |
 | `Base.(==)(::AbstractSpectrum, ::AbstractSpectrum)` |
 
 ## Unitful helpers

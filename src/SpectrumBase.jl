@@ -158,13 +158,35 @@ Base.:-(A, s::AbstractSpectrum) = s - A
 Base.:-(s::AbstractSpectrum, o::AbstractSpectrum) = s - o # Satisfy Aqua
 
 # Multi-Spectrum
-Base.:+(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) .+ flux_axis(o), meta(s))
-Base.:*(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) .* flux_axis(o), meta(s))
+function _check_matching_spectral_axes(s::AbstractSpectrum, o::AbstractSpectrum)
+    spectral_axis(s) == spectral_axis(o) && return nothing
+    throw(ArgumentError(
+        "Cannot combine spectra with different spectral axes. Resample onto a common grid first."
+    ))
+end
+
+function Base.:+(s::T, o::T) where {T <: AbstractSpectrum}
+    _check_matching_spectral_axes(s, o)
+    return T(spectral_axis(s), flux_axis(s) .+ flux_axis(o), meta(s))
+end
+
+function Base.:*(s::T, o::T) where {T <: AbstractSpectrum}
+    _check_matching_spectral_axes(s, o)
+    return T(spectral_axis(s), flux_axis(s) .* flux_axis(o), meta(s))
+end
+
 # Dividing two spectra cancels the flux units; multiply back a unit-valued one so
 # the ratio keeps flux units. `oneunit` is units-agnostic (it is `1` for plain
 # reals); it is taken per value since DynamicQuantities types carry no dimensions.
-Base.:/(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) ./ flux_axis(o) .* oneunit.(flux_axis(s)), meta(s))
-Base.:-(s::T, o::T) where {T <: AbstractSpectrum} = T(spectral_axis(s), flux_axis(s) .- flux_axis(o), meta(s))
+function Base.:/(s::T, o::T) where {T <: AbstractSpectrum}
+    _check_matching_spectral_axes(s, o)
+    return T(spectral_axis(s), flux_axis(s) ./ flux_axis(o) .* oneunit.(flux_axis(s)), meta(s))
+end
+
+function Base.:-(s::T, o::T) where {T <: AbstractSpectrum}
+    _check_matching_spectral_axes(s, o)
+    return T(spectral_axis(s), flux_axis(s) .- flux_axis(o), meta(s))
+end
 
 # `ustrip(spec)` and `unit(spec)` (and the DynamicQuantities `dimension(spec)`
 # analog) live in the units extensions, since they extend functions owned by the
